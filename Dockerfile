@@ -11,7 +11,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Install softwares (nginx, supervisord, ffmpeg, php-fpm...etc.)
 RUN apt update --fix-missing
-RUN apt install -y curl nginx supervisor zip unzip git vim mysql-client htop
+RUN apt install -y curl nginx supervisor zip unzip git vim mysql-client htop cron
 RUN apt install -y ffmpeg
 RUN apt install -y software-properties-common
 RUN add-apt-repository ppa:ondrej/php
@@ -31,6 +31,12 @@ RUN mkdir -p /var/run/php
 
 # Copy supervisor configuration
 COPY supervisord.conf /etc/supervisor/supervisord.conf
+
+# Add cron job
+ADD crontab /etc/cron.d/mixpost_crontab
+RUN chmod 0644 /etc/cron.d/mixpost_crontab
+RUN crontab /etc/cron.d/mixpost_crontab
+RUN touch /var/log/cron.log
 
 # Copy start.sh script and define default command for the container
 COPY start.sh /usr/local/bin/start.sh

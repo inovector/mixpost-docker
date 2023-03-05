@@ -48,7 +48,7 @@ Required:
 
 ## Via [docker-compose](https://github.com/docker/compose)
 
-This is the simplest way to pick up a mixpost instance. Example `docker-compose.yml` for Mixpost Lite:
+This is the easiest way to run Mixpost. Example `docker-compose.yml` for Mixpost Lite:
 
 ```yml
 version: '3.1'

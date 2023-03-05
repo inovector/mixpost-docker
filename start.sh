@@ -43,6 +43,8 @@ if [ ! -f /var/www/html/storage/logs/installed-do-not-delete ]; then
     echo "Mixpost installation completed.\nThis file is intended to avoid repeated installation when the image is rebuilt or the container is started..\nDon't delete it!" >> /var/www/html/storage/logs/installed-do-not-delete
 fi
 
+service cron start
+
 /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf &
 
 echo "Mixpost has started!"
