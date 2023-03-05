@@ -54,22 +54,22 @@ This is the easiest way to run Mixpost. Example `docker-compose.yml` for Mixpost
 version: '3.1'
 
 services:
-  mixpost:
-    image: mixpost-lite
-    environment:
-        APP_URL: http://127.0.0.1:80
-        DB_DATABASE: 'example_db_name'
-        DB_USERNAME: 'example_db_user'
-        DB_PASSWORD: 'example_db_password'
-        REDIS_PASSWORD: 'example_redis_password'
-    ports:
-      - 80:80
-    volumes:
-        - mixpost-storage:/var/www/html/storage/app
-        - mixpost-logs:/var/www/html/storage/logs
-    depends_on:
-        - mysql
-        - redis  
+    mixpost:
+        image: mixpost-lite
+        environment:
+            APP_URL: http://127.0.0.1:80
+            DB_DATABASE: 'example_db_name'
+            DB_USERNAME: 'example_db_user'
+            DB_PASSWORD: 'example_db_password'
+            REDIS_PASSWORD: 'example_redis_password'
+        ports:
+            - 80:80
+        volumes:
+            - mixpost-storage:/var/www/html/storage/app
+            - mixpost-logs:/var/www/html/storage/logs
+        depends_on:
+            - mysql
+            - redis  
     mysql:
         image: 'mysql/mysql-server:8.0'
         ports:
@@ -81,20 +81,20 @@ services:
         volumes:
             - 'mixpost-mysql:/var/lib/mysql'
         healthcheck:
-          test: ["CMD", "mysqladmin", "ping", "-p example_db_password"]
-          retries: 3
-          timeout: 5s
+            test: ["CMD", "mysqladmin", "ping", "-p example_db_password"]
+            retries: 3
+            timeout: 5s
     redis:
         image: 'redis:latest'
         command: redis-server --appendonly yes --replica-read-only no --requirepass "example_redis_password"
         ports:
-          - '6379:6379'
+            - '6379:6379'
         volumes:
-          - 'mixpost-redis:/data'
+            - 'mixpost-redis:/data'
         healthcheck:
-          test: ["CMD", "redis-cli", "ping"]
-          retries: 3
-          timeout: 5s
+            test: ["CMD", "redis-cli", "ping"]
+            retries: 3
+            timeout: 5s
 volumes:
     mixpost-mysql:
         driver: local
