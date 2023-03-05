@@ -55,7 +55,7 @@ version: '3.1'
 
 services:
     mixpost:
-        image: mixpost-lite
+        image: inovector/mixpost
         environment:
             APP_URL: http://127.0.0.1:80
             DB_DATABASE: 'example_db_name'
@@ -113,3 +113,99 @@ Just create a `docker-compose.yml` file on your server, and change the values (w
 Then execute this command: `docker-compose up`
 
 An **admin user** will be created automatically. Check the container logs to find out the password.
+
+
+## Building the image for using on your machine:
+
+Create a file `docker-compose.yml`
+
+```yml
+version: '3'
+services:
+    app:
+        container_name: 'mixpost-lite-container'
+        build:
+            context: ./docker-image #this folder repository (the image installation files)
+            dockerfile: Dockerfile
+        environment: 
+            APP_NAME: 'Mixpost Lite'
+            APP_ENV: production
+            APP_DEBUG: true
+            APP_URL: http://mixpost-docker.test:81
+            DB_DATABASE: '${DB_DATABASE}'
+            DB_USERNAME: '${DB_USERNAME}'
+            DB_PASSWORD: '${DB_PASSWORD}'
+            REDIS_PASSWORD: '${REDIS_PASSWORD}'
+        image: inovector/mixpost
+        ports:
+            - '${APP_PORT:-80}:80'
+        volumes:
+            - mixpost-storage:/var/www/html/storage/app
+            - mixpost-logs:/var/www/html/storage/logs
+        depends_on:
+            - mysql
+            - redis
+    mysql:
+        image: 'mysql/mysql-server:8.0'
+        ports:
+            - '${FORWARD_DB_PORT:-3306}:3306'
+        environment:
+            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_DATABASE: '${DB_DATABASE}'
+            MYSQL_USER: '${DB_USERNAME}'
+            MYSQL_PASSWORD: '${DB_PASSWORD}'
+        volumes:
+            - 'mixpost-mysql:/var/lib/mysql'
+        healthcheck:
+          test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}"]
+          retries: 3
+          timeout: 5s
+    redis:
+        image: 'redis:latest'
+        command: redis-server --appendonly yes --replica-read-only no --requirepass "${REDIS_PASSWORD}"
+        ports:
+          - '${FORWARD_REDIS_PORT:-6379}:6379'
+        volumes:
+          - 'mixpost-redis:/data'
+        healthcheck:
+          test: ["CMD", "redis-cli", "ping"]
+          retries: 3
+          timeout: 5s
+volumes:
+    mixpost-mysql:
+        driver: local
+    mixpost-redis:
+        driver: local
+    mixpost-storage:
+        driver: local
+    mixpost-logs:
+        driver: local
+```
+
+You also need to create an `.env` file:
+
+```env
+APP_PORT=81
+
+DB_DATABASE=mixpost_db
+DB_USERNAME=mixpost
+DB_PASSWORD=password
+
+REDIS_PASSWORD=redis-password
+
+FORWARD_DB_PORT=3306
+FORWARD_REDIS_PORT=6379
+```
+
+## Building the image for multiple platforms and push to Docker Hub
+
+- Open the Docker Desktop dashboard then open up Preferences (cog icon). 
+- Go to “Experimental Features” then turn it on and apply it.
+- Next create a new builder instance with docker `buildx create --use`. This lets you specify multiple docker platforms at once.
+- To build your Dockerfile for typical x86 systems and Apple Silicon Macs, run `docker buildx build --platform linux/amd64,linux/arm64 --push -t <tag_to_push>`. 
+
+Example: 
+
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 --push -t inovector/mixpost .`
+```

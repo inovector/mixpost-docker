@@ -13,7 +13,7 @@
 
 ENV_FILE_PATH=/var/www/html/.env
 
-sed -i "s/APP_NAME='Mixpost Lite'/APP_NAME='$APP_NAME'/g" $ENV_FILE_PATH \
+sed -i "s/APP_NAME='Mixpost Lite'/APP_NAME=$APP_NAME/g" $ENV_FILE_PATH \
     && sed -i "s/APP_ENV=local/APP_ENV=$APP_ENV/g" $ENV_FILE_PATH \
     && sed -i "s/APP_DEBUG=true/APP_DEBUG=$APP_DEBUG/g" $ENV_FILE_PATH \
     && sed -i "s|APP_URL=http://localhost|APP_URL=$APP_URL|g" $ENV_FILE_PATH \
