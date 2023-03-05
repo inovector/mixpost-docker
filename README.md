@@ -26,7 +26,7 @@ This image will install [Mixpost Lite](https://github.com/inovector/MixpostApp) 
 docker run --name mixpost-lite --link some-mysql:mysql --link some-redis:redis -p 80:80 -d mixpost-lite
 ```
 
-This image does not come with a mysql and redis pre -installed. You will have to run a mysql and redis container.
+This image does not come with MySQL and Redis pre-installed. You will have to run a MySQL and Redis container.
 
 Environment variables for configuring your Mixpost instance:
 
@@ -106,10 +106,10 @@ volumes:
         driver: local
 ```
 
-Just create a `docker-compose.yml` file on your server, change the values (which start with the example_*) with real values.
+Just create a `docker-compose.yml` file on your server, and change the values (which start with the example_*) with real values.
 
 *For passwords, we recommend using strong values. You can use [this](https://passwordsgenerator.net/) tool to generate strong passwords:*
 
-And execute this comand: `docker-compose up`.
+Then execute this command: `docker-compose up`
 
-An admin user will be created automatically. Check the container logs to find out the password.
+An **admin user** will be created automatically. Check the container logs to find out the password.
