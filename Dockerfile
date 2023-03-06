@@ -55,6 +55,9 @@ RUN php -r "unlink('composer-setup.php');"
 RUN rm -rf /var/www/html/*
 RUN composer create-project "inovector/MixpostApp:1.0.*" .
 
+RUN rm -rf /var/www/html/docker
+RUN rm /var/www/html/docker-compose.yml
+
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 EXPOSE 80
