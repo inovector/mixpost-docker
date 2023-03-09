@@ -127,6 +127,8 @@ services:
         build:
             context: ./docker-image #this folder repository (the image installation files)
             dockerfile: Dockerfile
+            args:
+                - MIXPOST_APP_VERSION=1.0.4
         environment: 
             APP_NAME: 'Mixpost Lite'
             APP_ENV: production
@@ -204,8 +206,16 @@ FORWARD_REDIS_PORT=6379
 - Next create a new builder instance with docker `buildx create --use`. This lets you specify multiple docker platforms at once.
 - To build your Dockerfile for typical x86 systems and Apple Silicon Macs, run `docker buildx build --platform linux/amd64,linux/arm64 --push -t <tag_to_push>`. 
 
-Example: 
+Examples: 
 
 ```bash
 docker buildx build --platform linux/amd64,linux/arm64 --push -t inovector/mixpost .
 ```
+
+```bash
+docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.4 --platform linux/amd64 --push -t inovector/mixpost:v1.1.0 .
+```
+
+*Pay attention to which version of the mixpost package the Mixpost App (standalone) uses to match the version of the image.*
+- Image version = mixpost-package version
+- Image version != Mixpost App (standalone) version
