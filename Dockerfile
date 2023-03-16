@@ -53,9 +53,14 @@ RUN php -r "unlink('composer-setup.php');"
 
 # Install Mixpost Lite
 ARG MIXPOST_APP_VERSION=^1.0
+ARG MIXPOST_PACKAGE_VERSION=^1.1
+
+RUN echo "Download & Install Mixpost package v${MIXPOST_PACKAGE_VERSION}"
 
 RUN rm -rf /var/www/html/*
 RUN composer create-project "inovector/MixpostApp:${MIXPOST_APP_VERSION}" .
+RUN rm /var/www/html/.env
+COPY .env.example /var/www/html/.env
 
 RUN rm -rf /var/www/html/docker
 RUN rm /var/www/html/docker-compose.yml

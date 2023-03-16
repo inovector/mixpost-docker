@@ -33,13 +33,14 @@ Environment variables for configuring your Mixpost instance:
 Required:
 
  - `-e APP_URL=...` (your app url, for example: https://my-project.com)
+ - `-e APP_KEY=...` (your app key. Generate a base64 secret here: https://generate-random.org/laravel-key-generator?count=1)
  - `-e DB_DATABASE=...` (the database name of the linked mysql container)
  - `-e DB_USERNAME=...` (the user of the linked mysql container)
  - `-e DB_PASSWORD=...` (the user password of the linked mysql container)
  - `-e REDIS_PASSWORD=...` (the redis password of the linked redis container)
 
  Optional:
- - `-e APP_NAME=...` (Your project name. Default value: `'Mixpost Lite'`)
+ - `-e APP_NAME=...` (Your project name. Default value: `'Mixpost'`)
  - `-e APP_ENV=...` (Available options: `local`/`production`/`testing`. Default value: `production`)
  - `-e APP_DEBUG=...` (Available options: `true`/`false`. Default value: `false`)
  - `-e DB_HOST=...` (The IP and port of the linked mysql container. Default value: `mysql`)
@@ -55,9 +56,10 @@ version: '3.1'
 
 services:
     mixpost:
-        image: inovector/mixpost
+        image: inovector/mixpost:latest
         environment:
             APP_URL: http://127.0.0.1:80
+            APP_KEY: example_secret_key # Generate a base64 secret here: https://generate-random.org/laravel-key-generator?count=1
             DB_DATABASE: 'example_db_name'
             DB_USERNAME: 'example_db_user'
             DB_PASSWORD: 'example_db_password'
@@ -125,15 +127,15 @@ services:
     app:
         container_name: 'mixpost-lite-container'
         build:
-            context: ./docker-image #this folder repository (the image installation files)
+            context: ./docker-image # this folder repository (the image installation files)
             dockerfile: Dockerfile
             args:
-                - MIXPOST_APP_VERSION=1.0.4
+                - MIXPOST_APP_VERSION=${MIXPOST_APP_VERSION}
+                - MIXPOST_PACKAGE_VERSION=${MIXPOST_PACKAGE_VERSION}
         environment: 
-            APP_NAME: 'Mixpost Lite'
-            APP_ENV: production
-            APP_DEBUG: true
-            APP_URL: http://mixpost-docker.test:81
+            APP_NAME: 'Mixpost Vision'
+            APP_URL: http://127.0.0.1:81
+            APP_KEY: ${APP_KEY} # Generate a base64 secret here: https://generate-random.org/laravel-key-generator?count=1
             DB_DATABASE: '${DB_DATABASE}'
             DB_USERNAME: '${DB_USERNAME}'
             DB_PASSWORD: '${DB_PASSWORD}'
@@ -187,6 +189,10 @@ volumes:
 You also need to create an `.env` file:
 
 ```env
+MIXPOST_APP_VERSION=1.0.5
+MIXPOST_PACKAGE_VERSION=1.1.2
+
+APP_KEY=base64:YTMzb3ZidmphYXNxeHEydG0zMnFjZ3l0bnBmbHBsOTA=
 APP_PORT=81
 
 DB_DATABASE=mixpost_db
@@ -215,13 +221,13 @@ docker buildx build --platform linux/amd64,linux/arm64 --push -t inovector/mixpo
 Build for a specific version:
 
 ```bash
-docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.4 --platform linux/amd64 --push -t inovector/mixpost:v1.1.0 .
+docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.5 --platform linux/amd64 --push -t inovector/mixpost:v1.1.0 .
 ```
 
 And for latest, if the version is latest.
 
 ```bash
-docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.4 --platform linux/amd64 --push -t inovector/mixpost:latest .
+docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.5 --platform linux/amd64 --push -t inovector/mixpost:latest .
 ```
 
 *Pay attention to which version of the mixpost package the Mixpost App (standalone) uses to match the version of the image.*
