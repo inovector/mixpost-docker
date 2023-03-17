@@ -65,7 +65,7 @@ services:
             DB_PASSWORD: 'example_db_password'
             REDIS_PASSWORD: 'example_redis_password'
         ports:
-            - 80:80
+            - 9000:80
         volumes:
             - mixpost-storage:/var/www/html/storage/app
             - mixpost-logs:/var/www/html/storage/logs
