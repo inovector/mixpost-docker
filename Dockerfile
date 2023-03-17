@@ -11,7 +11,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Install softwares (nginx, supervisord, ffmpeg, php-fpm...etc.)
 RUN apt update --fix-missing
-RUN apt install -y curl nginx supervisor zip unzip git vim mysql-client htop cron
+RUN apt install -y curl nginx supervisor zip unzip mysql-client cron
 RUN apt install -y ffmpeg
 RUN apt install -y software-properties-common
 RUN add-apt-repository ppa:ondrej/php
@@ -59,6 +59,7 @@ RUN echo "Download & Install Mixpost package v${MIXPOST_PACKAGE_VERSION}"
 
 RUN rm -rf /var/www/html/*
 RUN composer create-project "inovector/MixpostApp:${MIXPOST_APP_VERSION}" .
+RUN composer require "inovector/mixpost:${MIXPOST_PACKAGE_VERSION}"
 RUN rm /var/www/html/.env
 COPY .env.example /var/www/html/.env
 

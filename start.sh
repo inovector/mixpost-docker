@@ -1,6 +1,7 @@
 #!/bin/sh
 
 php artisan config:cache
+php artisan cache:clear
 php artisan route:cache
 
 if [ ! -f /var/www/html/storage/logs/installed-do-not-delete ]; then
