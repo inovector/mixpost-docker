@@ -221,13 +221,13 @@ docker buildx build --platform linux/amd64,linux/arm64 --push -t inovector/mixpo
 Build for a specific version:
 
 ```bash
-docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.5 --platform linux/amd64 --push -t inovector/mixpost:v1.1.0 .
+docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.5 --build-arg MIXPOST_PACKAGE_VERSION=1.1.2 --platform linux/amd64 --push -t inovector/mixpost:v1.1.0 .
 ```
 
 And for latest, if the version is latest.
 
 ```bash
-docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.5 --platform linux/amd64 --push -t inovector/mixpost:latest .
+docker buildx build --build-arg MIXPOST_APP_VERSION=1.0.5 --build-arg MIXPOST_PACKAGE_VERSION=1.1.2 --platform linux/amd64 --push -t inovector/mixpost:latest .
 ```
 
 *Pay attention to which version of the mixpost package the Mixpost App (standalone) uses to match the version of the image.*
