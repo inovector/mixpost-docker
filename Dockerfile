@@ -11,7 +11,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Install softwares (nginx, supervisord, ffmpeg, php-fpm...etc.)
 RUN apt update --fix-missing
-RUN apt install -y curl nginx supervisor zip unzip mysql-client cron
+RUN apt install -y curl nginx supervisor zip unzip mysql-client cron vim
 RUN apt install -y ffmpeg
 RUN apt install -y software-properties-common
 RUN add-apt-repository ppa:ondrej/php
