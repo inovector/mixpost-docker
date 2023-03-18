@@ -116,6 +116,13 @@ Then execute this command: `docker-compose up`
 
 An **admin user** will be created automatically. Check the container logs to find out the password.
 
+You can log in to Mixpost at /mixpost using the admin user account created.
+
+### Important information
+Mixpost uses encrypting and decrypting text via OpenSSL using AES-256 and AES-128 encryption to secure your credentials of services and connected social accounts.
+That said, we don't recommend you change `APP_KEY` environment. By changing the `APP_KEY`, some functions in the applications will stop working, namely: service credentials and connected social account tokens will no longer be able to be decrypted. You will have to re-enter your service credentials and reconnect your social accounts.
+
+Change the `API_KEY` only if you have a serious reason such as: your access to the server has been compromised.
 
 ## Building the image for using on your machine:
 
