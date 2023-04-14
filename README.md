@@ -156,6 +156,7 @@ services:
         depends_on:
             - mysql
             - redis
+        restart: unless-stopped
     mysql:
         image: 'mysql/mysql-server:8.0'
         ports:
@@ -171,6 +172,7 @@ services:
           test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}"]
           retries: 3
           timeout: 5s
+        restart: unless-stopped
     redis:
         image: 'redis:latest'
         command: redis-server --appendonly yes --replica-read-only no --requirepass "${REDIS_PASSWORD}"
@@ -182,6 +184,7 @@ services:
           test: ["CMD", "redis-cli", "ping"]
           retries: 3
           timeout: 5s
+        restart: unless-stopped
 volumes:
     mixpost-mysql:
         driver: local
