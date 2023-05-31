@@ -53,7 +53,7 @@ RUN php -r "unlink('composer-setup.php');"
 
 # Install Mixpost Lite
 ARG MIXPOST_APP_VERSION=^1.0
-ARG MIXPOST_PACKAGE_VERSION=^1.1
+ARG MIXPOST_PACKAGE_VERSION=^1.2
 
 RUN echo "Download & Install Mixpost package v${MIXPOST_PACKAGE_VERSION}"
 
