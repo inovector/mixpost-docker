@@ -63,9 +63,6 @@ RUN composer require "inovector/mixpost:${MIXPOST_PACKAGE_VERSION}"
 RUN rm /var/www/html/.env
 COPY .env.example /var/www/html/.env
 
-RUN rm -rf /var/www/html/docker
-RUN rm /var/www/html/docker-compose.yml
-
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 EXPOSE 80
