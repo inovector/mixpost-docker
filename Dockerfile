@@ -51,6 +51,9 @@ RUN chmod +x /usr/local/bin/start.sh /usr/local/bin/wait-for-it.sh
 COPY create_env.sh /var/www/startup/create_env.sh
 RUN chmod +x /var/www/startup/create_env.sh
 
+# Copy application files
+COPY app /var/www/app
+
 # Install Mixpost Lite
 ARG MIXPOST_APP_VERSION=^1.0
 ARG MIXPOST_PACKAGE_VERSION=^1.2

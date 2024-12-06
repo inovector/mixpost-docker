@@ -1,7 +1,7 @@
 ## Building the image for using on your machine:
 
 - Create new folder
-- Download this repo: `git clone git@gitlab.com:dima.botezatu/mixpost-docker.git` docker-image
+- Download this repo: `git clone git@github.com:inovector/mixpost-docker.git` docker-image
 - Create a file `docker-compose.yml`
 
 ```yml
@@ -74,7 +74,7 @@ APP_DEBUG=true
 
 APP_NAME="Mixpost Lite"
 APP_URL=http://127.0.0.1:81
-APP_KEY=base64:mXxVH00L5b+A+cYRXlbAr3bA5KzMyuKAWhD6Ee2KIyc= # Generate a base64 secret with this tool: https://mixpost.app/tools/encryption-key-generator
+APP_KEY= # Generate a base64 secret with this tool: https://mixpost.app/tools/encryption-key-generator
 APP_PORT=81
 
 DB_DATABASE=mixpost_db
