@@ -34,7 +34,7 @@ handleLegacyMigrations() {
  # Copy commands
 cp -r /var/www/app/commands/* app/Console/Commands
 
- # Copy static migration files
+ # Copy migration files for updates
 cp -r /var/www/app/migrations database
 
 # Permissions
