@@ -64,7 +64,7 @@ export MYSQL_PWD="$DB_PASSWORD"
 DEFAULT_ADMIN_USER_EXISTS=$(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" -D "$DB_DATABASE" -N -B -e \
 "SELECT EXISTS (SELECT 1 FROM users WHERE email = 'admin@example.com') AS email_exists;")
 
-if [ "$DEFAULT_ADMIN_USER_EXISTS" -eq 1 ]; then
+if [ "$DEFAULT_ADMIN_USER_EXISTS" -eq 0 ]; then
     php artisan mixpost-auth:create --admin
 fi
 
