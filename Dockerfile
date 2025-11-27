@@ -4,7 +4,7 @@ LABEL maintainer="Dima Botezatu [dima@inovector.com]"
 
 WORKDIR /var/www/html
 
-ENV DEBIAN_FRONTEND noninteractive
+ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=UTC
 
 # Set up timezone
@@ -55,8 +55,8 @@ RUN chmod +x /var/www/startup/create_env.sh
 COPY app /var/www/app
 
 # Install Mixpost Lite
-ARG MIXPOST_APP_VERSION=^1.0
-ARG MIXPOST_PACKAGE_VERSION=^1.2
+ARG MIXPOST_APP_VERSION=^2.0
+ARG MIXPOST_PACKAGE_VERSION=^2.4
 
 RUN echo "Download & Install Mixpost package v${MIXPOST_PACKAGE_VERSION}"
 
