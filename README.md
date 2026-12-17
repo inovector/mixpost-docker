@@ -1,125 +1,27 @@
-## Building the image for using on your machine:
+# Mixpost Lite Docker image
 
-- Create new folder
-- Download this repo: `git clone git@github.com:inovector/mixpost-docker.git` docker-image
-- Create a file `docker-compose.yml`
+This repository builds [`inovector/mixpost`](https://hub.docker.com/r/inovector/mixpost), the Docker image of [Mixpost Lite](https://github.com/inovector/mixpost): the open source, self-hosted social media scheduler.
 
-```yml
-services:
-    mixpost:
-        build:
-            context: ./docker-image
-            dockerfile: Dockerfile
-            args:
-                - MIXPOST_APP_VERSION=${MIXPOST_APP_VERSION}
-                - MIXPOST_PACKAGE_VERSION=${MIXPOST_PACKAGE_VERSION}
-        env_file:
-            - .env
-        image: inovector/mixpost
-        ports:
-            - '${APP_PORT:-80}:80'
-        volumes:
-            - storage:/var/www/html/storage/app
-            - logs:/var/www/html/storage/logs
-        depends_on:
-            - mysql
-            - redis
-        restart: unless-stopped
-    mysql:
-        image: 'mysql/mysql-server:8.0'
-        ports:
-            - '${FORWARD_DB_PORT:-3306}:3306'
-        environment:
-            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
-            MYSQL_DATABASE: '${DB_DATABASE}'
-            MYSQL_USER: '${DB_USERNAME}'
-            MYSQL_PASSWORD: '${DB_PASSWORD}'
-        volumes:
-            - 'mysql:/var/lib/mysql'
-        healthcheck:
-          test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}"]
-          retries: 3
-          timeout: 5s
-        restart: unless-stopped
-    redis:
-        image: 'redis:latest'
-        command: redis-server --appendonly yes --replica-read-only no
-        volumes:
-          - 'redis:/data'
-        healthcheck:
-          test: ["CMD", "redis-cli", "ping"]
-          retries: 3
-          timeout: 5s
-        restart: unless-stopped 
-volumes:
-    mysql:
-        driver: local
-    redis:
-        driver: local
-    storage:
-        driver: local
-    logs:
-        driver: local
+To run Mixpost with Docker, you do not need this repository. Follow the [Docker install guide](https://docs.mixpost.app/lite/installation/docker/), which uses the published image. Use this repository to see how the image is built, or to build it yourself.
 
-```
-
-You also need to create an `.env` file:
-
-```env
-MIXPOST_APP_VERSION=dev-v2-next
-MIXPOST_PACKAGE_VERSION=dev-v2-next
-
-APP_ENV=local
-APP_DEBUG=true
-
-APP_NAME="Mixpost Lite"
-APP_URL=http://127.0.0.1:81
-APP_KEY= # Generate a base64 secret with this tool: https://mixpost.app/tools/encryption-key-generator
-APP_PORT=81
-
-DB_DATABASE=mixpost_db
-DB_USERNAME=mixpost
-DB_PASSWORD=password
-
-FORWARD_DB_PORT=3306
-```
+## Building the image yourself
 
 ```bash
-docker-compose build
-docker-compose up
+git clone https://github.com/inovector/mixpost-docker.git
+cd mixpost-docker
+docker build -t inovector/mixpost:local .
 ```
 
-## Building the image for multiple platforms and push to Docker Hub
+`MIXPOST_PACKAGE_VERSION` and `MIXPOST_APP_VERSION` choose the Mixpost Lite and Mixpost App versions, `^3.0` by default, e.g. `--build-arg MIXPOST_PACKAGE_VERSION=3.0.2`.
 
-- Open the Docker Desktop dashboard then open up Preferences (cog icon). 
-- Go to “Experimental Features” then turn it on and apply it.
-- Next create a new builder instance with docker `buildx create --use`. This lets you specify multiple docker platforms at once.
-- To build your Dockerfile for typical x86 systems and Apple Silicon Macs, run `docker buildx build --platform linux/amd64,linux/arm64 --push -t <tag_to_push>`. 
+To run it, use the `docker-compose.yml` from the [Docker install guide](https://docs.mixpost.app/lite/installation/docker/) with `image: inovector/mixpost:local`.
 
-Examples: 
+The published image is built and released by a workflow: [docs/publishing.md](docs/publishing.md) explains how.
 
-```bash
-docker buildx build --platform linux/amd64,linux/arm64 --push -t inovector/mixpost .
-```
+## Problems and questions
 
-Build for a specific version:
+If the image does not build or the container does not start, open an [issue](../../issues/new/choose) here. For a problem inside Mixpost, open it in [inovector/mixpost](https://github.com/inovector/mixpost/issues/new/choose). [CONTRIBUTING.md](CONTRIBUTING.md) explains which goes where.
 
-```bash
-docker buildx build --build-arg MIXPOST_APP_VERSION=2.1.1 --build-arg MIXPOST_PACKAGE_VERSION=2.6.0 --platform linux/amd64,linux/arm64 --push -t inovector/mixpost:v2.6.0 .
-```
+## License
 
-And for latest, if the version is latest.
-
-```bash
-docker buildx build --build-arg  MIXPOST_APP_VERSION=2.1.1 --build-arg MIXPOST_PACKAGE_VERSION=2.6.0 --platform linux/amd64,linux/arm64 --push -t inovector/mixpost:latest .
-```
-
-And for test.
-
-```bash
-docker buildx build --build-arg  MIXPOST_APP_VERSION=2.1.0 --build-arg MIXPOST_PACKAGE_VERSION=2.2.0 --platform linux/amd64 --push -t inovector/mixpost:test .
-```
-
-*Pay attention to which version of the mixpost package the Mixpost App (standalone) uses to match the version of the image.*
-- Image version = mixpost-package version
-- Image version != Mixpost App (standalone) version
+This repository is open source software licensed under the [GNU Affero General Public License v3.0](LICENSE) or any later version, like Mixpost Lite, which the image contains. Copyright (c) 2023-present Inovector.
