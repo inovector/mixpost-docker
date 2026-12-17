@@ -64,6 +64,9 @@ RUN rm -rf /var/www/html/*
 RUN composer create-project "inovector/MixpostApp:${MIXPOST_APP_VERSION}" .
 RUN composer require "inovector/mixpost:${MIXPOST_PACKAGE_VERSION}"
 
+# Mixpost App 3 has no views of its own, and `php artisan optimize` fails when the folder is missing.
+RUN mkdir -p resources/views
+
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 EXPOSE 80
