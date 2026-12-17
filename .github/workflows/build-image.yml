@@ -1,0 +1,208 @@
+name: Build image
+
+# Builds and publishes inovector/mixpost for every Mixpost Lite release on Packagist that Docker Hub does not have.
+# A release of inovector/mixpost calls this workflow with its version, so the image follows within minutes.
+# A release of inovector/MixpostApp calls it too, and the newest image of that major version is rebuilt with it.
+# Once a day it also fills in any version that was missed, from MIN_VERSION up.
+# Run it by hand to build a given version, rebuild one, or publish `test`.
+# On a pull request it builds and tests the image with the change, and publishes nothing.
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'art/**'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_call:
+    inputs:
+      version:
+        description: 'Mixpost Lite version to build, e.g. 3.0.2 or v3.0.2'
+        type: string
+        default: ''
+      app-version:
+        description: 'A Mixpost App release, e.g. 3.0.1. Rebuilds the newest Mixpost Lite of the same major version with it.'
+        type: string
+        default: ''
+      wait-minutes:
+        description: 'How long to wait for the release to appear on Packagist'
+        type: number
+        default: 20
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: true
+      DOCKERHUB_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Mixpost Lite version, e.g. 3.0.2. Leave empty for every version missing from Docker Hub.'
+        required: false
+        default: ''
+      channel:
+        description: 'release publishes the version tags (and latest when it is the newest). test publishes only the test tag.'
+        type: choice
+        options:
+          - release
+          - test
+        default: release
+      force:
+        description: 'Rebuild even if the version tag is already on Docker Hub'
+        type: boolean
+        default: false
+
+# One publishing build at a time, so a scheduled run never races a manual one for the same tags.
+# A new push to a pull request cancels its previous test.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('test-{0}', github.ref) || 'build-image' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: inovector/mixpost
+  # The oldest version the workflow builds. Older versions are left as they are on Docker Hub.
+  MIN_VERSION: 3.0.0
+  # The most versions one run builds; the next run continues with the rest.
+  MAX_BUILDS: 3
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      has_builds: ${{ steps.plan.outputs.has_builds }}
+      builds: ${{ steps.plan.outputs.builds }}
+    steps:
+      # Named in full, so a call from another repository checks out this one.
+      - uses: actions/checkout@v4
+        with:
+          repository: inovector/mixpost-docker
+
+      - name: Decide what to build
+        id: plan
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          # A pull request tests the image with the latest release, under the test plan.
+          INPUT_CHANNEL: ${{ github.event_name == 'pull_request' && 'test' || inputs.channel }}
+          INPUT_FORCE: ${{ inputs.force }}
+          INPUT_APP_VERSION: ${{ inputs.app-version }}
+          WAIT_MINUTES: ${{ inputs.wait-minutes }}
+        run: python3 .github/scripts/plan_build.py
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.has_builds == 'true'
+    name: Mixpost Lite ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      # One version at a time, and a failed version does not stop the others.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
+    env:
+      VERSION: ${{ matrix.version }}
+      APP_VERSION: ${{ matrix.app_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: inovector/mixpost-docker
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build for testing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: mixpost-smoke-test
+          build-args: |
+            MIXPOST_APP_VERSION=${{ env.APP_VERSION }}
+            MIXPOST_PACKAGE_VERSION=${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Starts the image the way a user does, with MySQL and Redis, and checks that Mixpost answers.
+      # Nothing is published if it does not.
+      - name: Test the image
+        run: |
+          set -eu
+          docker network create mixpost-test
+
+          docker run -d --name mysql --network mixpost-test \
+            -e MYSQL_ROOT_PASSWORD=password -e MYSQL_DATABASE=mixpost_db \
+            -e MYSQL_USER=mixpost -e MYSQL_PASSWORD=password \
+            mysql/mysql-server:8.0
+          docker run -d --name redis --network mixpost-test redis:7
+
+          for i in $(seq 1 60); do
+            docker exec mysql mysqladmin ping -h 127.0.0.1 -ppassword --silent && break
+            sleep 2
+          done
+
+          docker run -d --name mixpost --network mixpost-test -p 8080:80 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_URL=http://localhost:8080 \
+            -e DB_HOST=mysql -e DB_DATABASE=mixpost_db -e DB_USERNAME=mixpost -e DB_PASSWORD=password \
+            -e REDIS_HOST=redis \
+            mixpost-smoke-test
+
+          started=false
+          for i in $(seq 1 90); do
+            if docker logs mixpost 2>&1 | grep -q 'Mixpost has started'; then started=true; break; fi
+            # start.sh stops here when the migrations or the database upgrade fail
+            if docker logs mixpost 2>&1 | grep -q 'Fatal:'; then break; fi
+            sleep 2
+          done
+
+          if [ "$started" != true ]; then
+            echo "Mixpost did not start."
+            exit 1
+          fi
+
+          # The home page redirects to the sign-in or installation page, which must load.
+          status=$(curl -s -o /dev/null -w '%{http_code}' -L --max-redirs 5 http://localhost:8080/)
+          echo "GET / followed to a page with status $status"
+          test "$status" = 200
+
+      - name: Show the logs of the failed test
+        if: failure()
+        run: |
+          docker logs mixpost 2>&1 | tail -n 100 || true
+          docker exec mixpost sh -c 'tail -n 50 /var/www/html/storage/logs/*.log' 2>&1 || true
+
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and publish
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ matrix.tags }}
+          build-args: |
+            MIXPOST_APP_VERSION=${{ env.APP_VERSION }}
+            MIXPOST_PACKAGE_VERSION=${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Summary
+        if: github.event_name != 'pull_request'
+        run: |
+          {
+            echo "### Published Mixpost Lite $VERSION"
+            echo
+            echo "$TAGS" | tr ',' '\n' | sed 's/^/- `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          TAGS: ${{ matrix.tags }}
