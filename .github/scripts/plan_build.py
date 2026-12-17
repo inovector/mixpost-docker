@@ -140,7 +140,11 @@ def plan(image, min_version, max_builds, input_version, channel, force, input_ap
         same_major = [v for v in versions if v[0] == app_version[0]]
 
         if not same_major:
-            sys.exit(f'{PACKAGE} has no {app_version[0]}.x release to build with Mixpost App {format_version(app_version)}.')
+            # Mixpost App is released before the package of its major version: the release of
+            # the package builds the image, with this Mixpost App.
+            print(f'{PACKAGE} has no {app_version[0]}.x release yet, so there is no image to rebuild with Mixpost App {format_version(app_version)}.')
+
+            return []
 
         version, force = max(same_major), True
 
