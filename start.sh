@@ -6,6 +6,19 @@
 : "${DB_USERNAME}"
 : "${DB_PASSWORD}"
 
+# Print a fatal error and keep the container alive without starting Mixpost.
+# Exiting would make Docker restart the container in a loop and hide the error.
+fatal() {
+  printf '\033[0;31mFatal: %s\033[0m\n' "$1"
+  printf 'Mixpost was not started. Fix the problem, then restart the container.\n'
+  tail -f /dev/null
+}
+
+# Whether the installed Mixpost version has this Artisan command
+hasCommand() {
+  php artisan list --raw | grep -q "^$1 "
+}
+
 handleLegacyMigrations() {
   # Update migration timestamps (In the case of a legacy project)
   # Sync the timestamps of the migration files with the timestamps in the migrations table
@@ -51,24 +64,31 @@ php artisan optimize
 
 handleLegacyMigrations
 
-# Migrate database tables
-php artisan migrate --force
+# Migrate database tables. Starting Mixpost on a half-migrated database would hide the failure.
+php artisan migrate --force || fatal "The database migrations did not finish. Check the error above."
+
+# Mixpost Lite 3 and later bring their schema changes as upgrade migrations
+if hasCommand mixpost:upgrade-database; then
+    php artisan mixpost:upgrade-database --force || fatal "The Mixpost database upgrade did not finish. Check the error above."
+fi
 
 # Clear Mixpost cache
 php artisan mixpost:clear-settings-cache
 php artisan mixpost:clear-services-cache
 
-# Check if the email exists
-export MYSQL_PWD="$DB_PASSWORD"
+# Mixpost Lite 2 creates a default admin. Lite 3 and later ask for the first account on their installation page instead.
+if hasCommand mixpost-auth:create; then
+    export MYSQL_PWD="$DB_PASSWORD"
 
-DEFAULT_ADMIN_USER_EXISTS=$(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" -D "$DB_DATABASE" -N -B -e \
-"SELECT EXISTS (SELECT 1 FROM users WHERE email = 'admin@example.com') AS email_exists;")
+    DEFAULT_ADMIN_USER_EXISTS=$(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" -D "$DB_DATABASE" -N -B -e \
+    "SELECT EXISTS (SELECT 1 FROM users WHERE email = 'admin@example.com') AS email_exists;")
 
-if [ "$DEFAULT_ADMIN_USER_EXISTS" -eq 0 ]; then
-    php artisan mixpost-auth:create --admin
+    if [ "$DEFAULT_ADMIN_USER_EXISTS" -eq 0 ]; then
+        php artisan mixpost-auth:create --admin
+    fi
+
+    unset MYSQL_PWD
 fi
-
-unset MYSQL_PWD
 
 # Start cron
 service cron start
