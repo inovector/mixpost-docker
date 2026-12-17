@@ -166,7 +166,12 @@ jobs:
           fi
 
           # The home page redirects to the sign-in or installation page, which must load.
-          status=$(curl -s -o /dev/null -w '%{http_code}' -L --max-redirs 5 http://localhost:8080/)
+          # nginx and PHP-FPM start right after the message, so give them a few seconds.
+          for i in $(seq 1 15); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -L --max-redirs 5 http://localhost:8080/ || true)
+            [ "$status" = 200 ] && break
+            sleep 2
+          done
           echo "GET / followed to a page with status $status"
           test "$status" = 200
 
